@@ -1,0 +1,69 @@
+#include <Servo.h>
+#include <NewPing.h>
+
+
+const int motorFL = 3; 
+const int motorFR = 5; 
+const int motorBL = 6; 
+const int motorBR = 9; 
+
+// Ultrasonic sensor pins
+#define trig_pin A1
+#define echo_pin A2
+#define maximum_distance 200
+
+NewPing sonar(trig_pin, echo_pin, maximum_distance);
+
+// PID constants
+double Kp = 1.8;
+double Ki = 0.4;
+double Kd = 0.9;
+
+
+double setpoint = 30; // target distance (cm)
+double error, previousError = 0, integral = 0;
+int distance;
+
+void setup() {
+  pinMode(motorFL, OUTPUT);
+  pinMode(motorFR, OUTPUT);
+  pinMode(motorBL, OUTPUT);
+  pinMode(motorBR, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  distance = readPing();
+
+  // PID calculation
+  error = setpoint - distance;
+  integral += error;
+  double derivative = error - previousError;
+  double output = Kp * error + Ki * integral + Kd * derivative;
+  previousError = error;
+
+
+  int motorSpeed = constrain(150 + output, 100, 255);
+  controlMotors(motorSpeed);
+
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.print(" cm | Output: ");
+  Serial.println(output);
+
+  delay(50);
+}
+
+int readPing() {
+  delay(70);
+  int cm = sonar.ping_cm();
+  if (cm == 0) cm = maximum_distance;
+  return cm;
+}
+
+void controlMotors(int speed) {
+  analogWrite(motorFL, speed);
+  analogWrite(motorFR, speed);
+  analogWrite(motorBL, speed);
+  analogWrite(motorBR, speed);
+}
